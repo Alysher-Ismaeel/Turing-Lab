@@ -8,8 +8,11 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
+    background-color: #f4f6f9;
     color: #0f172a;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   button,
@@ -22,61 +25,124 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek range slider for playback speed */
+/* Precision hairline scrollbars for table and trace panels */
+.lab-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.lab-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.lab-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lab-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.lab-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+/* Sleek calibrated range slider for playback speed */
 input[type="range"].lab-slider {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
+  height: 20px;
 }
 
 input[type="range"].lab-slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 9999px;
-  background: #cbd5e1;
+  background: #e2e8f0;
 }
 
 input[type="range"].lab-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
-  background: #2563eb;
+  background: #0f172a;
   border: 2px solid #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-  margin-top: -6px;
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  margin-top: -5px;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
 }
 
-input[type="range"].lab-slider:hover::-webkit-slider-thumb {
-  transform: scale(1.1);
+input[type="range"].lab-slider:hover::-webkit-slider-thumb,
+input[type="range"].lab-slider:focus-visible::-webkit-slider-thumb {
+  background: #2563eb;
+  transform: scale(1.12);
 }
 
 input[type="range"].lab-slider::-moz-range-track {
   height: 4px;
   border-radius: 9999px;
-  background: #cbd5e1;
+  background: #e2e8f0;
 }
 
 input[type="range"].lab-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
-  background: #2563eb;
+  background: #0f172a;
   border: 2px solid #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
 }
 
-/* Subtle drafting grid for state graph canvas */
+/* Precision engineering dot matrix for state diagram viewport */
 .graph-grid {
-  background-color: #fbfdff;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-color: #fafcfe;
+  background-image: radial-gradient(#d8e0ec 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Subtle ruler background for the tape track */
+.tape-stage-bg {
+  background-color: #f8fafc;
+  background-image: linear-gradient(to bottom, #f1f5f9 0%, #f8fafc 28%, #f8fafc 72%, #f1f5f9 100%);
+}
+
+/* Active graph edge subtle directional flow */
+@keyframes edge-flow {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.edge-dash-animate {
+  animation: edge-flow 1s linear infinite;
+}
+
+@keyframes cell-flash {
+  0% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.cell-write-pulse {
+  animation: cell-flash 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tape-track-transition {
+  .tape-track-transition,
+  .edge-dash-animate,
+  .cell-write-pulse {
     transition: none !important;
+    animation: none !important;
   }
 }

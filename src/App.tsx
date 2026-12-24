@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, RotateCcw } from 'lucide-react';
 import {
   AppView,
   ExecutionSnapshot,
@@ -678,7 +677,7 @@ export default function App() {
     : currentSnapshot;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#f4f6f9] text-slate-900 flex flex-col">
       <TopBar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -690,118 +689,62 @@ export default function App() {
       <main className="flex-1">
         {activeView === 'simulator' && (
           <div className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 space-y-4">
-            {/* Compact machine selector header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
-                <label htmlFor="machine-selector" className="sr-only">
-                  Select Turing machine
-                </label>
-                <select
-                  id="machine-selector"
-                  value={activeMachine.id}
-                  onChange={(e) => selectMachine(e.target.value, 'simulator')}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                >
-                  <optgroup label="Classic Presets">
-                    {allPresets.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.shortLabel})
-                      </option>
-                    ))}
-                  </optgroup>
-                  {customMachines.length > 0 && (
-                    <optgroup label="Custom Machines">
-                      {customMachines.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
+            {/* Unified Hero Instrument Console: Machine Selector + Tape + Playback Deck */}
+            <section
+              aria-label="Interactive Turing machine console"
+              className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            >
+              <TapeStage
+                machine={activeMachine}
+                allPresets={allPresets}
+                customMachines={customMachines}
+                snapshot={displaySnapshot}
+                inputString={inputString}
+                initialHead={initialHead}
+                isPlaying={isPlaying}
+                speedMs={speedMs}
+                isPresetModified={isPresetModified}
+                notice={notice}
+                onSelectMachine={(id) => selectMachine(id, 'simulator')}
+                onSaveCopy={() => handleSaveCopyAsCustom(activeMachine)}
+                onRevertPreset={handleRevertPreset}
+                onInputStringChange={(val) => {
+                  setInputString(val);
+                  resetToInput(activeMachine, val, initialHead);
+                }}
+                onInitialHeadChange={(h) => {
+                  setInitialHead(h);
+                  resetToInput(activeMachine, inputString, h);
+                }}
+                onLoadSample={(val, headStart = 0) => {
+                  setInputString(val);
+                  setInitialHead(headStart);
+                  resetToInput(activeMachine, val, headStart);
+                }}
+                onEditCell={handleEditCell}
+              />
 
-                <span className="text-xs text-slate-500 hidden sm:inline">
-                  {activeMachine.complexityNote ?? 'Custom machine'}
-                </span>
-
-                {isPresetModified && (
-                  <span className="inline-flex items-center gap-2 text-xs text-amber-700 font-medium">
-                    <span>Modified</span>
-                    <button
-                      type="button"
-                      onClick={() => handleSaveCopyAsCustom(activeMachine)}
-                      className="inline-flex items-center gap-1 underline decoration-amber-400 underline-offset-2 hover:text-amber-900"
-                    >
-                      <Copy className="h-3 w-3" />
-                      Save copy
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRevertPreset}
-                      className="inline-flex items-center gap-1 text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Revert
-                    </button>
-                  </span>
-                )}
-              </div>
-
-              {notice && (
-                <div
-                  role="status"
-                  className="text-xs font-medium text-blue-700"
-                >
-                  {notice}
-                </div>
-              )}
-            </div>
-
-            {/* Interactive Tape */}
-            <TapeStage
-              machine={activeMachine}
-              snapshot={displaySnapshot}
-              inputString={inputString}
-              initialHead={initialHead}
-              isPlaying={isPlaying}
-              speedMs={speedMs}
-              onInputStringChange={(val) => {
-                setInputString(val);
-                resetToInput(activeMachine, val, initialHead);
-              }}
-              onInitialHeadChange={(h) => {
-                setInitialHead(h);
-                resetToInput(activeMachine, inputString, h);
-              }}
-              onLoadSample={(val, headStart = 0) => {
-                setInputString(val);
-                setInitialHead(headStart);
-                resetToInput(activeMachine, val, headStart);
-              }}
-              onEditCell={handleEditCell}
-            />
-
-            {/* Step-by-step Playback Deck */}
-            <PlaybackDeck
-              machine={activeMachine}
-              snapshot={displaySnapshot}
-              canStepBack={historyIndex > 0}
-              isPlaying={isPlaying}
-              speedMs={speedMs}
-              stepLimit={stepLimit}
-              onPlayToggle={handlePlayToggle}
-              onStepForward={handleStepForward}
-              onStepBack={handleStepBack}
-              onReset={handleReset}
-              onRunToHalt={handleRunToHalt}
-              onSpeedChange={setSpeedMs}
-              onStepLimitChange={setStepLimit}
-              onFocusMissingRule={(state, symbol) => {
-                setSelectedCell({ state, symbol });
-                setMobilePane('table');
-                if (expandedPane === 'graph') setExpandedPane('none');
-              }}
-            />
+              <PlaybackDeck
+                machine={activeMachine}
+                snapshot={displaySnapshot}
+                canStepBack={historyIndex > 0}
+                isPlaying={isPlaying}
+                speedMs={speedMs}
+                stepLimit={stepLimit}
+                onPlayToggle={handlePlayToggle}
+                onStepForward={handleStepForward}
+                onStepBack={handleStepBack}
+                onReset={handleReset}
+                onRunToHalt={handleRunToHalt}
+                onSpeedChange={setSpeedMs}
+                onStepLimitChange={setStepLimit}
+                onFocusMissingRule={(state, symbol) => {
+                  setSelectedCell({ state, symbol });
+                  setMobilePane('table');
+                  if (expandedPane === 'graph') setExpandedPane('none');
+                }}
+              />
+            </section>
 
             {/* Mobile segmented tabs for Table vs Graph */}
             <div className="flex lg:hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">

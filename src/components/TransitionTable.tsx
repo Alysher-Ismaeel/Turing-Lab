@@ -7,6 +7,9 @@ import {
   Maximize2,
   Minimize2,
   CornerDownLeft,
+  ArrowLeft,
+  ArrowRight,
+  Dot,
 } from 'lucide-react';
 import {
   ExecutionSnapshot,
@@ -36,6 +39,12 @@ interface TransitionTableProps {
   onSetStartState: (state: string) => void;
   onToggleAcceptState: (state: string) => void;
   onToggleRejectState: (state: string) => void;
+}
+
+function moveGlyph(move: MoveDirection): string {
+  if (move === 'L') return '←';
+  if (move === 'R') return '→';
+  return '•';
 }
 
 export function TransitionTable({
@@ -72,6 +81,9 @@ export function TransitionTable({
   );
 
   const currentRead = getCellSymbol(snapshot.tape, snapshot.head, machine.blankSymbol);
+  const isHaltedState =
+    machine.acceptStates.includes(snapshot.state) ||
+    machine.rejectStates.includes(snapshot.state);
 
   useEffect(() => {
     if (!selectedCell) return;
@@ -124,14 +136,14 @@ export function TransitionTable({
     Boolean(machine.transitions[makeTransitionKey(selectedCell.state, selectedCell.symbol)]);
 
   return (
-    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
+    <div className="flex h-full flex-col rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
       {/* Header toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-baseline gap-2 min-w-0">
           <h2 className="text-sm font-semibold text-slate-900 whitespace-nowrap">
             Transition Table
           </h2>
-          <span className="text-xs text-slate-400 whitespace-nowrap">
+          <span className="text-xs text-slate-400 tabular-nums whitespace-nowrap">
             {machine.states.length} states · {Object.keys(machine.transitions).length} rules
           </span>
         </div>
@@ -185,7 +197,7 @@ export function TransitionTable({
                 setAddingSymbol(false);
                 setInlineError(null);
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50/80 px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap"
             >
               <Plus className="h-3 w-3" />
               State
@@ -241,7 +253,7 @@ export function TransitionTable({
                 setAddingState(false);
                 setInlineError(null);
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50/80 px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap"
             >
               <Plus className="h-3 w-3" />
               Symbol
@@ -253,7 +265,7 @@ export function TransitionTable({
             onClick={onToggleExpand}
             aria-label={isExpanded ? 'Restore split view' : 'Expand transition table'}
             title={isExpanded ? 'Split view' : 'Expand'}
-            className="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             {isExpanded ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -270,22 +282,27 @@ export function TransitionTable({
         </div>
       )}
 
-      {/* Matrix body */}
-      <div className="flex-1 overflow-auto">
+      {/* Matrix body with live row + column crosshair */}
+      <div className="lab-scroll flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600">
             <tr>
-              <th className="border-b border-r border-slate-200 px-3 py-2 font-medium whitespace-nowrap w-[140px]">
-                State
+              <th className="border-b border-r border-slate-200 px-3.5 py-2.5 font-medium whitespace-nowrap w-[148px] text-[11px] text-slate-500">
+                δ (state, read)
               </th>
               {symbols.map((sym) => {
                 const isBlank = sym === machine.blankSymbol;
+                const isActiveCol = !isHaltedState && sym === currentRead;
                 return (
                   <th
                     key={sym}
-                    className="group border-b border-r border-slate-200 last:border-r-0 px-3 py-2 text-center font-mono font-semibold text-slate-800 whitespace-nowrap min-w-[96px]"
+                    className={`group border-b border-r border-slate-200 last:border-r-0 px-3 py-2.5 text-center font-mono whitespace-nowrap min-w-[100px] transition-colors ${
+                      isActiveCol
+                        ? 'bg-blue-50/90 text-blue-800 font-semibold'
+                        : 'text-slate-800 font-semibold'
+                    }`}
                   >
-                    <div className="inline-flex items-center justify-center gap-1">
+                    <div className="inline-flex items-center justify-center gap-1.5">
                       <span>{displaySymbol(sym, machine.blankSymbol)}</span>
                       {isBlank && (
                         <span className="font-sans text-[10px] font-normal text-slate-400">
@@ -297,7 +314,7 @@ export function TransitionTable({
                           type="button"
                           onClick={() => onRemoveSymbol(sym)}
                           title={`Remove symbol "${sym}"`}
-                          className="ml-0.5 text-slate-300 opacity-0 transition-opacity hover:text-rose-600 group-hover:opacity-100"
+                          className="text-slate-300 opacity-0 transition-opacity hover:text-rose-600 group-hover:opacity-100"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -319,27 +336,31 @@ export function TransitionTable({
               return (
                 <tr
                   key={state}
-                  className={`group/row ${
-                    isActiveRow ? 'bg-blue-50/35' : 'bg-white'
-                  }`}
+                  className="group/row bg-white"
                 >
-                  <td className="border-b border-r border-slate-200 px-3 py-2 align-middle whitespace-nowrap">
+                  <td
+                    className={`border-b border-r border-slate-200 px-3.5 py-2 align-middle whitespace-nowrap transition-colors ${
+                      isActiveRow ? 'bg-blue-50/75' : 'bg-white'
+                    }`}
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`font-mono font-semibold ${
-                          isAccept
-                            ? 'text-emerald-700'
-                            : isReject
-                              ? 'text-rose-700'
-                              : isActiveRow
-                                ? 'text-blue-700'
-                                : 'text-slate-900'
-                        }`}
-                      >
-                        {state}
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`font-mono font-semibold truncate ${
+                            isAccept
+                              ? 'text-emerald-700'
+                              : isReject
+                                ? 'text-rose-700'
+                                : isActiveRow
+                                  ? 'text-blue-800'
+                                  : 'text-slate-900'
+                          }`}
+                        >
+                          {state}
+                        </span>
                       </span>
 
-                      <div className="flex items-center gap-0.5">
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => onSetStartState(state)}
@@ -395,11 +416,9 @@ export function TransitionTable({
                     const rule = machine.transitions[key];
                     const isSelected =
                       selectedCell?.state === state && selectedCell?.symbol === sym;
+                    const isActiveCol = !isHaltedState && sym === currentRead;
                     const isCurrentLookup =
-                      snapshot.state === state &&
-                      currentRead === sym &&
-                      !isAccept &&
-                      !isReject;
+                      isActiveRow && isActiveCol && !isAccept && !isReject;
                     const isMissingTarget =
                       snapshot.status === 'no_rule' &&
                       snapshot.missingRule?.state === state &&
@@ -419,27 +438,41 @@ export function TransitionTable({
                           onClick={() =>
                             onSelectCell(isSelected ? null : { state, symbol: sym })
                           }
-                          className={`flex h-11 w-full items-center justify-center px-2 font-mono text-[11px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 ${
+                          className={`flex h-10 w-full items-center justify-center px-2 font-mono text-[11px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 ${
                             isMissingTarget
                               ? 'bg-rose-50 text-rose-700 ring-2 ring-inset ring-rose-500 font-semibold'
                               : isSelected
-                                ? 'bg-blue-100/80 text-blue-900 ring-2 ring-inset ring-blue-600 font-semibold'
+                                ? 'bg-blue-100/90 text-blue-950 ring-2 ring-inset ring-blue-600 font-semibold'
                                 : isCurrentLookup
-                                  ? 'bg-blue-50 text-blue-800 ring-2 ring-inset ring-blue-500 font-semibold'
+                                  ? 'bg-blue-50 text-blue-900 ring-2 ring-inset ring-blue-500 font-semibold'
                                   : isLastFired
-                                    ? 'bg-sky-50/70 text-slate-900'
-                                    : rule
-                                      ? 'text-slate-700 hover:bg-slate-50'
-                                      : 'text-slate-300 hover:bg-slate-50 hover:text-slate-500'
+                                    ? 'bg-sky-50/80 text-slate-900'
+                                    : isActiveRow || isActiveCol
+                                      ? 'bg-slate-50/80 text-slate-700 hover:bg-blue-50/40'
+                                      : rule
+                                        ? 'text-slate-700 hover:bg-slate-50'
+                                        : 'text-slate-300 hover:bg-slate-50 hover:text-slate-500'
                           }`}
                         >
                           {rule ? (
-                            <span className="whitespace-nowrap">
-                              {displaySymbol(rule.write, machine.blankSymbol)}
-                              <span className="mx-1 text-slate-400">·</span>
-                              <span className="text-slate-600">{rule.move}</span>
-                              <span className="mx-1 text-slate-400">→</span>
-                              <span className="font-medium text-slate-900">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                              <span
+                                className={
+                                  isCurrentLookup || isSelected
+                                    ? 'text-blue-700 font-semibold'
+                                    : 'text-slate-900 font-medium'
+                                }
+                              >
+                                {displaySymbol(rule.write, machine.blankSymbol)}
+                              </span>
+                              <span className="text-slate-400">{moveGlyph(rule.move)}</span>
+                              <span
+                                className={
+                                  isCurrentLookup || isSelected
+                                    ? 'text-blue-900 font-semibold'
+                                    : 'text-slate-600'
+                                }
+                              >
                                 {rule.nextState}
                               </span>
                             </span>
@@ -465,63 +498,16 @@ export function TransitionTable({
         </table>
       </div>
 
-      {/* Inline rule editor tray */}
+      {/* Tactile button-driven inline rule editor tray */}
       {selectedCell ? (
-        <div className="border-t border-slate-200 bg-slate-50 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="font-medium text-slate-700 whitespace-nowrap">
-                Rule{' '}
-                <span className="font-mono font-semibold text-blue-700">
-                  δ({selectedCell.state}, {displaySymbol(selectedCell.symbol, machine.blankSymbol)})
-                </span>
+        <div className="border-t border-blue-200 bg-blue-50/55 px-4 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-800">
+              Editing{' '}
+              <span className="font-mono font-semibold text-blue-700">
+                δ({selectedCell.state}, {displaySymbol(selectedCell.symbol, machine.blankSymbol)})
               </span>
-
-              <span className="text-slate-400">=</span>
-
-              <label className="flex items-center gap-1 text-slate-600">
-                <span>Write</span>
-                <select
-                  value={draftWrite}
-                  onChange={(e) => setDraftWrite(e.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-                >
-                  {symbols.map((s) => (
-                    <option key={s} value={s}>
-                      {displaySymbol(s, machine.blankSymbol)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex items-center gap-1 text-slate-600">
-                <span>Move</span>
-                <select
-                  value={draftMove}
-                  onChange={(e) => setDraftMove(e.target.value as MoveDirection)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-                >
-                  <option value="L">L (Left)</option>
-                  <option value="R">R (Right)</option>
-                  <option value="S">S (Stay)</option>
-                </select>
-              </label>
-
-              <label className="flex items-center gap-1 text-slate-600">
-                <span>Next</span>
-                <select
-                  value={draftNext}
-                  onChange={(e) => setDraftNext(e.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-                >
-                  {machine.states.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            </span>
 
             <div className="flex items-center gap-1.5">
               {selectedHasRule && (
@@ -554,10 +540,75 @@ export function TransitionTable({
               </button>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+            {/* Write symbol quick buttons */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-600">Write</span>
+              <div className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white p-0.5">
+                {symbols.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setDraftWrite(s)}
+                    className={`h-6 min-w-6 rounded px-1.5 font-mono text-xs transition-colors ${
+                      draftWrite === s
+                        ? 'bg-blue-600 text-white font-semibold'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {displaySymbol(s, machine.blankSymbol)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Move direction segmented toggle */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-600">Move</span>
+              <div className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white p-0.5">
+                {([
+                  { id: 'L', label: 'L', icon: ArrowLeft },
+                  { id: 'S', label: 'S', icon: Dot },
+                  { id: 'R', label: 'R', icon: ArrowRight },
+                ] as const).map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setDraftMove(id)}
+                    className={`inline-flex h-6 items-center gap-0.5 rounded px-2 font-mono text-[11px] font-medium transition-colors ${
+                      draftMove === id
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="h-3 w-3" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Next state select */}
+            <label className="flex items-center gap-1.5 text-slate-600">
+              <span>Next</span>
+              <select
+                value={draftNext}
+                onChange={(e) => setDraftNext(e.target.value)}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+              >
+                {machine.states.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-500">
-          <span>Click any cell to edit its transition rule</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-500">
+          <span>Click any cell to edit · format: write ←/→ next</span>
           <span>S = Start · A = Accept · R = Reject</span>
         </div>
       )}
