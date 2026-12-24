@@ -1,0 +1,6 @@
+{
+  "name": "Turing Lab",
+  "description": "Interactive Turing machine simulator with a visual infinite tape, step-by-step execution controls, synchronized transition table, and draggable state diagram.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
